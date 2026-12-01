@@ -495,6 +495,69 @@ client.on("code", (code) => {
     try { fs.writeFileSync(PAIR_TXT, `${code}\n`); } catch (e) { /* best effort */ }
 });
 
+// GET /chat-media?chat=<id>&limit=200 → media messages in a direct chat (read-only, added 2026-12-01)
+app.get("/chat-media", async (req, res) => {
+    if (state !== "ready") return res.status(503).json({ ok: false, error: `not ready: ${state}` });
+    try {
+        // Chat.fetchMessages throws a minified "r" on @lid chats here; read the in-page Msg store instead.
+        const chatId = String(req.query.chat || "");
+        const rounds = Math.min(parseInt(req.query.rounds, 10) || 10, 50);
+        const messages = await withTimeout(client.pupPage.evaluate(async (chatId, rounds) => {
+            const C = window.require("WAWebCollections");
+            const chat = C.Chat.get(chatId);
+            if (chat) {
+                const L = window.require("WAWebChatLoadMessages");
+                for (let i = 0; i < rounds; i++) {
+                    const more = await L.loadEarlierMsgs({ chat });
+                    if (!more || !more.length) break;
+                }
+            }
+            const src = chat ? chat.msgs.getModelsArray() : C.Msg.getModelsArray();
+            return src.filter((m) => m.mediaData && String(m.id.remote) === chatId)
+                .map((m) => ({ id: m.id.toString(), timestamp: m.t, type: m.type, body: m.caption || "",
+                               filename: m.filename || null, fromMe: m.id.fromMe }));
+        }, chatId, rounds), 120000);
+        res.json({ ok: true, messages });
+    } catch (err) { res.status(500).json({ ok: false, error: String(err && (err.message || err)).slice(0, 300) }); }
+});
+// GET /chat-media-file?id=<serialized msg id> → { mimetype, filename, data(base64) }
+app.get("/chat-media-file", async (req, res) => {
+    if (state !== "ready") return res.status(503).json({ ok: false, error: `not ready: ${state}` });
+    try {
+        // getMessageById/downloadMedia throw a minified "r" on @lid chats; decrypt in-page like /channel-media.
+        const media = await withTimeout(client.pupPage.evaluate(async (id, keysOnly) => {
+            const msg = window.require("WAWebCollections").Msg.get(id);
+            if (!msg || !msg.mediaKey) return { err: "no such media message (list it via /chat-media first)" };
+            if (keysOnly) return { keys: { directPath: msg.directPath, mediaKey: msg.mediaKey, type: msg.type,
+                mimetype: msg.mimetype, filename: msg.filename || null, why: "keys requested" } };
+            if (msg.mediaData && msg.mediaData.mediaStage !== "RESOLVED") {
+                try { await msg.downloadMedia({ downloadEvenIfExpensive: true, rmrReason: 1, isUserInitiated: true }); } catch (e) { /* try anyway */ }
+            }
+            const qpl = { addAnnotations() { return this; }, addPoint() { return this; } };
+            let buf;
+            try {
+                buf = await window.require("WAWebDownloadManager").downloadManager.downloadAndMaybeDecrypt({
+                    directPath: msg.directPath, encFilehash: msg.encFilehash, filehash: msg.filehash,
+                    mediaKey: msg.mediaKey, mediaKeyTimestamp: msg.mediaKeyTimestamp, type: msg.type,
+                    signal: new AbortController().signal, downloadQpl: qpl });
+            } catch (e) {
+                // fall back to the blob WhatsApp Web already holds after downloadMedia() resolved
+                const blob = msg.mediaData && msg.mediaData.mediaBlob && msg.mediaData.mediaBlob.forceToBlob
+                    ? msg.mediaData.mediaBlob.forceToBlob() : null;
+                if (!blob) return { keys: { directPath: msg.directPath, mediaKey: msg.mediaKey, type: msg.type,
+                    mimetype: msg.mimetype, filename: msg.filename || null, why: String(e && e.message) } };
+                if (!blob) return { err: `download failed: ${e && (e.name + " " + e.message)} stage=${msg.mediaData && msg.mediaData.mediaStage} dp=${!!msg.directPath}` };
+                buf = await blob.arrayBuffer();
+            }
+            return { mimetype: msg.mimetype, filename: msg.filename || null,
+                     data: await window.WWebJS.arrayBufferToBase64Async(buf) };
+        }, String(req.query.id || ""), req.query.keys === "1"), 180000);
+        if (media.err) return res.status(404).json({ ok: false, error: media.err });
+        if (media.keys) return res.json({ ok: true, encrypted: media.keys });   // caller decrypts (WA rejected the file type)
+        res.json({ ok: true, mimetype: media.mimetype, filename: media.filename, data: media.data });
+    } catch (err) { res.status(500).json({ ok: false, error: String(err && (err.stack || err.message || err)).slice(0, 600) }); }
+});
+
 app.post("/pair", async (req, res) => {
     if (state !== "qr_pending") {
         return res.status(409).json({ ok: false, error: `pairing needs state qr_pending (state: ${state})` });
