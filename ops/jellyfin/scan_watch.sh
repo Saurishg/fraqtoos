@@ -21,6 +21,13 @@ STATE="$DIR/state"
 API="http://127.0.0.1:8096"
 MOUNT="/mnt/multimedia"
 FOLDERS=("$MOUNT/Movies" "$MOUNT/TV Shows")
+# "Minx" library (homevideos, 2026-12-07) reads the myNAS share directly.
+# Only watched while /mnt/nas is mounted, so an unmounted share can never
+# look like an empty folder.
+NAS_MOUNT="/mnt/nas"
+if mountpoint -q "$NAS_MOUNT"; then
+  FOLDERS+=("$NAS_MOUNT/Minx")
+fi
 
 mkdir -p "$STATE"
 KEY=$(cat "$DIR/apikey")
@@ -33,7 +40,8 @@ fi
 
 listing=$(find "${FOLDERS[@]}" -type f \
   \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.avi' -o -iname '*.mov' \
-     -o -iname '*.m4v' -o -iname '*.ts' -o -iname '*.webm' -o -iname '*.srt' \) \
+     -o -iname '*.m4v' -o -iname '*.ts' -o -iname '*.webm' -o -iname '*.srt' \
+     -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.heic' \) \
   -printf '%p|%s|%T@\n' 2>/dev/null | sort)
 if [ -z "$listing" ]; then
   echo "no media files found — skipping (share empty or unreadable)"
