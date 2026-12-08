@@ -805,6 +805,15 @@
       "unit": "arweave.service",
       "critical": false,
       "note": "Arweave miner pilot (2026-11-28): ~/arweave, config ~/arweave/config.yaml, partitions 72-75 on /mnt/54 (ex-Chia), VirdPool pool mining (server https://ar.virdpool.com:443 - the explicit :443 is required on 2.9.8), payouts to the user's exchange address. Stop with bin/stop / systemctl stop (graceful, up to 10 min) - never kill -9."
+    },
+    {
+      "name": "r1 status cards",
+      "kind": "timer",
+      "unit": "r1-cards.timer",
+      "schedule": "every 2 min",
+      "max_age_h": 0.5,
+      "critical": false,
+      "note": "Writes /var/www/r1/<token>/status.json for the rabbit r1 creation (r1.fraqtos.duckdns.org, secret path). Unit files are hand-installed from ~/r1-cards (deploy.sh), not generated."
     }
   ]
 }
