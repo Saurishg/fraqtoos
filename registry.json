@@ -814,6 +814,13 @@
       "max_age_h": 0.5,
       "critical": false,
       "note": "Writes /var/www/r1/<token>/status.json for the rabbit r1 creation (r1.fraqtos.duckdns.org, secret path). Unit files are hand-installed from ~/r1-cards (deploy.sh), not generated."
+    },
+    {
+      "name": "r1 actions",
+      "kind": "service",
+      "unit": "r1-actions.service",
+      "critical": false,
+      "note": "PIN-gated one-tap actions for the rabbit r1 cards (127.0.0.1:8571 behind nginx r1.conf). Allowlist only; WhatsApps every action. Source ~/r1-cards/actions.py."
     }
   ]
 }
