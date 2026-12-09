@@ -781,6 +781,25 @@
       }
     },
     {
+      "name": "BSES Book",
+      "kind": "timer",
+      "unit": "fraqtoos-bsesbook.timer",
+      "schedule": "daily 11:30",
+      "max_age_h": 26,
+      "critical": false,
+      "note": "Fetches BSES (BRPL) bill PDFs for CA 152285986 from Gmail (read-only, ebill.brpl@bsesdelhi.com) into ~/.config/bsesbook/bills, plus any PDF in /mnt/nas/Bses, and rebuilds cards.fraqtos.duckdns.org/bses/ (12-month bills, solar/import/export, house kWh/day). No WhatsApp - utility-bill-bot already sends each new bill.",
+      "systemd": {
+        "description": "BSES Book - bill PDFs in, electricity page rebuilt",
+        "exec": "/usr/bin/python3 build_bses.py /var/www/cardwise/bses/index.html --fetch",
+        "cwd": "/home/work/.config/bsesbook",
+        "on_calendar": [
+          "*-*-* 11:30:00"
+        ],
+        "timeout_sec": 600,
+        "on_failure": true
+      }
+    },
+    {
       "name": "Job Alerts (Jiyestha)",
       "kind": "timer",
       "unit": "fraqtoos-job-alerts.timer",
