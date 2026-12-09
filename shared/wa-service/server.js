@@ -339,7 +339,22 @@ function deliveredButModelThrew(err) {
 }
 
 // ── Send helper ────────────────────────────────────────────────────────────
+// 12-10 r1 "Alerts inbox": keep the last outgoing texts (time, to, first 400 chars) so
+// /home/work/r1-cards/collect.py can show recent alerts. Best effort - never blocks a send.
+const OUTBOX = path.join(__dirname, "outbox.jsonl");
+function logOutbox(phone, message) {
+    try {
+        fs.appendFileSync(OUTBOX, JSON.stringify({ t: Date.now() / 1000, to: String(phone).replace(/\D/g, "").slice(-4),
+                                                   msg: String(message).slice(0, 400) }) + "\n");
+        if (fs.statSync(OUTBOX).size > 512 * 1024) {           // keep it small: last ~300 lines
+            const lines = fs.readFileSync(OUTBOX, "utf8").trim().split("\n").slice(-300);
+            fs.writeFileSync(OUTBOX, lines.join("\n") + "\n");
+        }
+    } catch (_) { /* logging must never break sending */ }
+}
+
 async function doSend(phone, message, res) {
+    logOutbox(phone, message);
     try {
         // Normalise: strip leading +, ensure @c.us suffix
         const clean = phone.replace(/^\+/, "").replace(/\s/g, "");

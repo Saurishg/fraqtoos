@@ -19,3 +19,6 @@ ops/duckdns/*auth.txt
 # Jellyfin scan watcher: API key (secret) + runtime state
 ops/jellyfin/apikey
 ops/jellyfin/state/
+
+# r1 alerts inbox: outgoing WhatsApp texts (private)
+shared/wa-service/outbox.jsonl
