@@ -825,7 +825,7 @@
       "schedule": "daily 11:50",
       "max_age_h": 26,
       "critical": false,
-      "note": "Delhi Jal Board water page cards.fraqtos.duckdns.org/water/ (toggle: both / K 2322941000 / K 3711141000). DJB mails no bills: bills = Amazon Pay water reminders (stopped after Sep 2025), payments = Amazon Pay / Tata Neu / Paytm receipts from Gmail (read-only) -> ~/.config/djbbook/events.json. Tata Neu receipts get a K no. only by exact amount match. No WhatsApp.",
+      "note": "Delhi Jal Board water page cards.fraqtos.duckdns.org/water/ (toggle: both / K 2322941000 / K 3711141000). Bills = DJB bill PDFs the user saves in /mnt/nas/water (djb.gov.in ViewPDF.pdf; DJB mails no bills) + the bill/payment history printed on them; older bills = Amazon Pay water reminders (stopped after Sep 2025). Payments = Amazon Pay / Tata Neu / Paytm receipts from Gmail (read-only) -> ~/.config/djbbook/events.json. Water used (KL) = meter readings on the DJB bills. No WhatsApp.",
       "systemd": {
         "description": "Water Book - DJB reminders + payments in, water page rebuilt",
         "exec": "/usr/bin/python3 build_djb.py /var/www/cardwise/water/index.html --fetch",
