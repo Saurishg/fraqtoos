@@ -800,6 +800,25 @@
       }
     },
     {
+      "name": "IGL Book",
+      "kind": "timer",
+      "unit": "fraqtoos-iglbook.timer",
+      "schedule": "daily 11:40",
+      "max_age_h": 26,
+      "critical": false,
+      "note": "Reads IGL gas bill reminders + payment receipts from Gmail (read-only: Amazon Pay gas mails, Tata Neu 'Indraprastha Gas' receipts) into ~/.config/iglbook/events.json and rebuilds cards.fraqtos.duckdns.org/igl/ (toggle: both / BP 4000151906 / BP 4000151907). IGL emails no bill PDFs, so no gas units. No WhatsApp.",
+      "systemd": {
+        "description": "IGL Book - gas bill reminders + payments in, gas page rebuilt",
+        "exec": "/usr/bin/python3 build_igl.py /var/www/cardwise/igl/index.html --fetch",
+        "cwd": "/home/work/.config/iglbook",
+        "on_calendar": [
+          "*-*-* 11:40:00"
+        ],
+        "timeout_sec": 300,
+        "on_failure": true
+      }
+    },
+    {
       "name": "Job Alerts (Jiyestha)",
       "kind": "timer",
       "unit": "fraqtoos-job-alerts.timer",
