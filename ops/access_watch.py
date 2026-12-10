@@ -27,7 +27,7 @@ import ssl
 import socket
 
 sys.path.insert(0, "/home/work/fraqtoos")
-from core.notifier import send_alert  # noqa: E402
+from core.notifier import send_alert, send_success  # noqa: E402
 
 # 2026-12-07 the user reset the shared login and made it common to every site,
 # BMC included (their choice, after a warning). The plain copy lives here;
@@ -36,6 +36,7 @@ LOGIN = "/home/work/.config/fraqtos/login.txt"
 CHAT_ENV = "/home/work/fraqtoos-chat/.env"
 NGINX_CONF = "/etc/nginx/sites-available/fraqtos.conf"
 
+STATE = "/home/work/fraqtoos/ops/.access_watch_state"   # "bad" after a failed run -> one recovery message
 CERT_WARN_DAYS = 21  # renewal runs twice daily from 30 days out; 21 means it has failed
 
 
@@ -142,8 +143,18 @@ def main():
         body = "\n".join(f"- {p}" for p in problems)
         print(body, file=sys.stderr)
         send_alert("Remote access degraded", body)
+        open(STATE, "w").write("bad")
         return 4
     print("all access checks passed")
+    # one recovery message after a bad run, so the alert can be closed (r1 Alerts card, the user)
+    try:
+        was_bad = open(STATE).read().strip() == "bad"
+    except OSError:
+        was_bad = False
+    if was_bad and send_success("Remote access OK again", "All published sites open with the current login."):
+        open(STATE, "w").write("ok")
+    elif not was_bad:
+        open(STATE, "w").write("ok")
     return 0
 
 

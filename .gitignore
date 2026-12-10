@@ -22,3 +22,4 @@ ops/jellyfin/state/
 
 # r1 alerts inbox: outgoing WhatsApp texts (private)
 shared/wa-service/outbox.jsonl
+ops/.access_watch_state
