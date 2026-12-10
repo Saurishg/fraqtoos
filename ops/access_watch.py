@@ -29,8 +29,10 @@ import socket
 sys.path.insert(0, "/home/work/fraqtoos")
 from core.notifier import send_alert  # noqa: E402
 
-WEBAUTH = "/home/work/fraqtoos/ops/duckdns/webauth.txt"
-BMCAUTH = "/home/work/fraqtoos/ops/duckdns/bmcauth.txt"
+# 2026-12-07 the user reset the shared login and made it common to every site,
+# BMC included (their choice, after a warning). The plain copy lives here;
+# duckdns/webauth.txt + bmcauth.txt are the pre-12-07 values and are obsolete.
+LOGIN = "/home/work/.config/fraqtos/login.txt"
 CHAT_ENV = "/home/work/fraqtoos-chat/.env"
 NGINX_CONF = "/etc/nginx/sites-available/fraqtos.conf"
 
@@ -40,7 +42,7 @@ CERT_WARN_DAYS = 21  # renewal runs twice daily from 30 days out; 21 means it ha
 def creds(path):
     txt = open(path).read()
     u = re.search(r"^user:\s*(.+)$", txt, re.M)
-    p = re.search(r"^pass:\s*(.+)$", txt, re.M)
+    p = re.search(r"^pass(?:word)?:\s*(.+)$", txt, re.M)
     return (u.group(1).strip(), p.group(1).strip()) if u and p else (None, None)
 
 
@@ -63,9 +65,8 @@ def fetch(url, user=None, pw=None, timeout=25):
 def main():
     problems = []
 
-    wu, wp = creds(WEBAUTH)
-    bu, bp = creds(BMCAUTH)
-    if not wu or not bu:
+    wu, wp = creds(LOGIN)
+    if not wu:
         print("could not read the credential files", file=sys.stderr)
         return 1
 
@@ -76,7 +77,11 @@ def main():
         ("grafana",  "https://grafana.fraqtos.duckdns.org/",  wu, wp, (200, 302)),
         ("obsidian", "https://obsidian.fraqtos.duckdns.org/", wu, wp, (200, 302)),
         ("chat",     "https://chat.fraqtos.duckdns.org/",     wu, wp, (200,)),
-        ("bmc",      "https://bmc.fraqtos.duckdns.org/index.html", bu, bp, (200, 302)),
+        ("bmc",      "https://bmc.fraqtos.duckdns.org/index.html", wu, wp, (200, 302)),
+        ("links",    "https://links.fraqtos.duckdns.org/",    wu, wp, (200, 302)),
+        ("nas",      "https://nas.fraqtos.duckdns.org/",      wu, wp, (200, 302)),
+        ("cards",    "https://cards.fraqtos.duckdns.org/",    wu, wp, (200, 302)),
+        ("ob",       "https://ob.fraqtos.duckdns.org/",       wu, wp, (200, 302)),
     ]
     for name, url, u, p, ok in checks:
         st = fetch(url, u, p)
@@ -84,12 +89,13 @@ def main():
             problems.append(f"{name}: got {st}, expected {'/'.join(map(str, ok))}")
         print(f"{name:<10} {st}")
 
-    # 2. The credentials must stay SEPARATE. If the shared login ever opens the
-    #    BMC, the isolation that makes a shared-password leak survivable is gone.
-    st = fetch("https://bmc.fraqtos.duckdns.org/index.html", wu, wp)
-    print(f"bmc-isolation {st} (401 wanted)")
-    if st != 401:
-        problems.append(f"BMC accepts the SHARED site password (got {st}) - isolation lost")
+    # 2. No site may open WITHOUT a password. (Until 12-07 this also demanded a
+    #    separate BMC password; the user chose one shared login for everything.)
+    for name in ("bmc", "nas", "chat", "cards"):
+        st = fetch(f"https://{name}.fraqtos.duckdns.org/")
+        print(f"{name}-noauth {st} (401 wanted)")
+        if st != 401:
+            problems.append(f"{name} opens WITHOUT a password (got {st})")
 
     # 3. nginx's hardcoded chat token still matches what the app actually uses.
     try:
