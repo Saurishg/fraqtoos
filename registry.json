@@ -878,6 +878,13 @@
       "unit": "r1-actions.service",
       "critical": false,
       "note": "PIN-gated one-tap actions for the rabbit r1 cards (127.0.0.1:8571 behind nginx r1.conf). Allowlist only; WhatsApps every action. Source ~/r1-cards/actions.py."
+    },
+    {
+      "name": "r1 music",
+      "kind": "service",
+      "unit": "r1-music.service",
+      "critical": false,
+      "note": "Search backend for the 'fraqtos music' r1 creation (127.0.0.1:8572 behind nginx r1.conf): Radio Browser + YouTube search + local Whisper voice. Streams only, stores nothing. YouTube key ~/.config/r1-music/youtube.key (set_yt_key.sh). Source ~/r1-cards/music.py."
     }
   ]
 }
