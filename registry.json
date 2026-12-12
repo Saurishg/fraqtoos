@@ -861,6 +861,7 @@
       "kind": "service",
       "unit": "arweave.service",
       "critical": false,
+      "paused": "2026-12-12 user: pause arweave (service stopped + disabled; resume = systemctl enable --now arweave)",
       "note": "Arweave miner pilot (2026-11-28): ~/arweave, config ~/arweave/config.yaml, partitions 72-75 on /mnt/54 (ex-Chia), VirdPool pool mining (server https://ar.virdpool.com:443 - the explicit :443 is required on 2.9.8), payouts to the user's exchange address. Stop with bin/stop / systemctl stop (graceful, up to 10 min) - never kill -9."
     },
     {
