@@ -885,6 +885,13 @@
       "unit": "r1-music.service",
       "critical": false,
       "note": "Search backend for the 'fraqtos music' r1 creation (127.0.0.1:8572 behind nginx r1.conf): Radio Browser + YouTube search + local Whisper voice. Streams only, stores nothing. YouTube key ~/.config/r1-music/youtube.key (set_yt_key.sh). Source ~/r1-cards/music.py."
+    },
+    {
+      "name": "r1 tv",
+      "kind": "service",
+      "unit": "r1-tv.service",
+      "critical": false,
+      "note": "Jellyfin remote backend for the 'fraqtos tv' r1 creation (127.0.0.1:8573 behind nginx r1.conf): play/pause/seek/volume/tracks + send an item to a player. Jellyfin API key 'fraqtos-r1-remote' in ~/.config/r1-tv/jellyfin.key. Source ~/r1-cards/tv.py."
     }
   ]
 }
