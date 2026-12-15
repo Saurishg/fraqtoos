@@ -509,6 +509,25 @@
       }
     },
     {
+      "name": "Pearl pool fail-back",
+      "kind": "timer",
+      "unit": "fraqtoos-pool-failback.timer",
+      "schedule": "every 15m",
+      "max_age_h": 1,
+      "critical": false,
+      "note": "WildRig-ng never fails back to the first pool line. Every 15 min asks each online Pearl rig (HiveOS exec) which pool server it is connected to; a rig on a backup line for 2 checks in a row while the primary takes a TCP connect from that rig gets a miner restart + WhatsApp (1/h per rig, gives up after 3 failed restarts and says so once). ~/pearl-autosell/pool_failback.py, state pool_failback_state.json, log pool_failback.log, --dry = no restart/send. Exit 1 = HiveOS API failure. Added 2026-12-15.",
+      "systemd": {
+        "description": "Pearl pool fail-back - move rigs back to the primary pool after an outage",
+        "exec": "/usr/bin/python3 /home/work/pearl-autosell/pool_failback.py",
+        "cwd": "/home/work/pearl-autosell",
+        "on_calendar": [
+          "*-*-* *:05/15:00"
+        ],
+        "timeout_sec": 240,
+        "on_failure": false
+      }
+    },
+    {
       "name": "EarnKaro Deals",
       "kind": "timer",
       "unit": "fraqtoos-earnkaro-deals.timer",
